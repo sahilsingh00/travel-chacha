@@ -4,6 +4,10 @@ import TravelerLive from "../models/TravelerLive.js";
 
 // 🟢 Go Live
 export const goLive = async (req: AuthedRequest, res: Response) => {
+  if (!req.userId) {
+    return res.status(401).json({ error: "Not authenticated" });
+  }
+
   const { locationName, lat, lng, budget, travelType, interests } = req.body;
 
   const expiresAt = new Date(Date.now() + 2 * 60 * 60 * 1000); // 2 hrs
@@ -11,6 +15,7 @@ export const goLive = async (req: AuthedRequest, res: Response) => {
   const traveler = await TravelerLive.findOneAndUpdate(
     { userId: req.userId },
     {
+      userId: req.userId,
       locationName,
       lat,
       lng,
@@ -28,6 +33,10 @@ export const goLive = async (req: AuthedRequest, res: Response) => {
 
 // 🔴 Go Offline
 export const goOffline = async (req: AuthedRequest, res: Response) => {
+  if (!req.userId) {
+    return res.status(401).json({ error: "Not authenticated" });
+  }
+
   await TravelerLive.findOneAndUpdate(
     { userId: req.userId },
     { isActive: false }

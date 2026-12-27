@@ -4,12 +4,21 @@ import { User } from "../models/User.js";
 import { Trip } from "../models/Trip.js";
 import { Post } from "../models/Post.js";
 
+const MAX_SEARCH_LENGTH = 100;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // GET /api/users/search?query=
 export async function searchUsers(req: AuthedRequest, res: Response) {
-  const query = (req.query.query as string || "").trim();
+  const query = typeof req.query.query === "string" ? req.query.query.trim() : "";
   if (!query) return res.json([]);
+  if (query.length > MAX_SEARCH_LENGTH) {
+    return res.status(400).json({ error: `Search query must be ${MAX_SEARCH_LENGTH} characters or fewer` });
+  }
 
-  const regex = new RegExp(query, "i");
+  const regex = new RegExp(escapeRegex(query), "i");
   const users = await User.find({
     $or: [{ username: regex }, { name: regex }],
   })

@@ -1,0 +1,39 @@
+name: Feature request
+description: Suggest an improvement or a new idea for Travel Chacha.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem should this solve?
+      description: Explain the user need or pain point.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you think it should work.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which area does this relate to?
+      options:
+        - Budget-first trip planning
+        - Destination discovery
+        - Travel community
+        - Local guides and assistance
+        - AI travel assistance
+        - Expense tracking
+        - Authentication and accounts
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any alternative approaches or additional context?

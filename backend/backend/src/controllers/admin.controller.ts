@@ -6,6 +6,11 @@ import { Comment } from "../models/Comment.js";
 import { AuthedRequest } from "../middleware/auth.js";
 
 const ADMIN_EMAIL = "onlycoders143@gmail.com";
+const MAX_SEARCH_LENGTH = 100;
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 // ─── Dashboard Stats ──────────────────────────────────────────────────────────
 
@@ -65,13 +70,17 @@ export async function getUsers(req: AuthedRequest, res: Response) {
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
   const limit = Math.min(50, parseInt(req.query.limit as string) || 20);
   const skip = (page - 1) * limit;
-  const search = (req.query.search as string || "").trim();
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search.length > MAX_SEARCH_LENGTH) {
+    return res.status(400).json({ error: `Search query must be ${MAX_SEARCH_LENGTH} characters or fewer` });
+  }
+  const escapedSearch = search ? escapeRegex(search) : "";
   const filter = (req.query.filter as string || "all");
 
   const query: Record<string, any> = {};
 
-  if (search) {
-    const regex = new RegExp(search, "i");
+  if (escapedSearch) {
+    const regex = new RegExp(escapedSearch, "i");
     query.$or = [{ name: regex }, { email: regex }, { username: regex }];
   }
 
@@ -82,9 +91,9 @@ export async function getUsers(req: AuthedRequest, res: Response) {
   // Re-build $or properly when filter overrides
   if (filter === "without_avatar") {
     query.avatar = { $in: ["", null] };
-    if (search) {
+    if (escapedSearch) {
       // Combine search + filter via $and
-      const searchRegex = new RegExp(search, "i");
+      const searchRegex = new RegExp(escapedSearch, "i");
       delete query.$or;
       query.$and = [
         { $or: [{ name: searchRegex }, { email: searchRegex }, { username: searchRegex }] },
@@ -95,8 +104,8 @@ export async function getUsers(req: AuthedRequest, res: Response) {
   }
   if (filter === "without_username") {
     const noUsername = { $or: [{ username: null }, { username: { $exists: false } }] };
-    if (search) {
-      const searchRegex = new RegExp(search, "i");
+    if (escapedSearch) {
+      const searchRegex = new RegExp(escapedSearch, "i");
       delete query.$or;
       query.$and = [
         { $or: [{ name: searchRegex }, { email: searchRegex }] },
@@ -210,11 +219,14 @@ export async function getPosts(req: AuthedRequest, res: Response) {
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
   const limit = Math.min(50, parseInt(req.query.limit as string) || 20);
   const skip = (page - 1) * limit;
-  const search = (req.query.search as string || "").trim();
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search.length > MAX_SEARCH_LENGTH) {
+    return res.status(400).json({ error: `Search query must be ${MAX_SEARCH_LENGTH} characters or fewer` });
+  }
 
   const query: Record<string, any> = {};
   if (search) {
-    const regex = new RegExp(search, "i");
+    const regex = new RegExp(escapeRegex(search), "i");
     query.$or = [{ title: regex }, { userName: regex }, { destinationName: regex }];
   }
 
@@ -258,13 +270,16 @@ export async function getComments(req: AuthedRequest, res: Response) {
   const page = Math.max(1, parseInt(req.query.page as string) || 1);
   const limit = Math.min(50, parseInt(req.query.limit as string) || 20);
   const skip = (page - 1) * limit;
-  const search = (req.query.search as string || "").trim();
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  if (search.length > MAX_SEARCH_LENGTH) {
+    return res.status(400).json({ error: `Search query must be ${MAX_SEARCH_LENGTH} characters or fewer` });
+  }
   const postId = req.query.postId as string | undefined;
 
   const query: Record<string, any> = {};
   if (postId) query.postId = postId;
   if (search) {
-    const regex = new RegExp(search, "i");
+    const regex = new RegExp(escapeRegex(search), "i");
     query.$or = [{ content: regex }, { userName: regex }];
   }
 

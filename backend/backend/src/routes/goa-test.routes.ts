@@ -4,6 +4,10 @@ import { GoaDatasetService } from "../services/dataset/GoaDatasetService.js";
 const router = Router();
 
 router.get("/", (_req, res) => {
+  if (process.env.NODE_ENV === "production") {
+    return res.status(404).json({ error: "Not found" });
+  }
+
   const knowledge = GoaDatasetService.getKnowledge();
 
   if (!knowledge) {

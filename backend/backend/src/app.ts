@@ -25,10 +25,39 @@ import followersRoutes from "./routes/followers.routes.js";
 export function createApp() {
   const app = express();
 
-  const allowedOrigins = (process.env.CORS_ORIGIN || "").split(",").map((o) => o.trim()).filter(Boolean);
+  const isProduction = process.env.NODE_ENV === "production";
+  const configuredOrigins = (process.env.CORS_ORIGIN || "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
+  const devDefaultOrigins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+  ];
+
+  const allowedOrigins = isProduction
+    ? configuredOrigins
+    : configuredOrigins.length > 0
+      ? configuredOrigins
+      : devDefaultOrigins;
+
+  if (isProduction && allowedOrigins.length === 0) {
+    console.warn("[CORS] CORS_ORIGIN is not configured in production; cross-origin requests will be rejected.");
+  }
+
   app.use(
     cors({
-      origin: allowedOrigins.length ? allowedOrigins : true,
+      origin: (origin, callback) => {
+        if (!origin) {
+          return callback(null, true);
+        }
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
     })
   );
@@ -39,7 +68,9 @@ export function createApp() {
   app.use("/api/auth", authRoutes);
   app.use("/api/destinations", destinationsRoutes);
   app.use("/api/knowledge", knowledgeRoutes);
-  app.use("/api/goa-test", goaTestRoutes);
+  if (!isProduction) {
+    app.use("/api/goa-test", goaTestRoutes);
+  }
   // /api/trips/generate and /api/chat/ask — must come BEFORE tripsRoutes
   app.use("/api", aiRoutes);
   app.use("/api/trips", tripsRoutes);
